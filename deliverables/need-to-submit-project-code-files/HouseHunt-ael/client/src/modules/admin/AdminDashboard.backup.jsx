@@ -1,0 +1,13 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import api from "../../services/api";
+
+export default function AdminDashboard() {
+ const [users,setUsers]=useState([]);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState("");
+ const loadUsers=()=>{api.get("/registrations/pending").then(res=>setUsers(res.data.users||[])).catch(err=>setError(err.response?.data?.message||"Failed to load registrations")).finally(()=>setLoading(false));};
+ useEffect(()=>{loadUsers();},[]);
+ const review=async(id,status)=>{const action=status==="approved"?"approve":"reject";if(!window.confirm("Are you sure you want to "+action+" this registration?"))return;try{await api.put("/registrations/"+id+"/approval",{approvalStatus:status});loadUsers();}catch(err){alert(err.response?.data?.message||"Failed to update registration");}};
+ return <main className="min-h-screen bg-stone-50 px-6 py-12"><div className="mx-auto max-w-6xl"><div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-3xl font-bold">Admin Dashboard</h1><p className="mt-2 text-slate-500">Review and verify new user registrations.</p></div><Link to="/" className="font-semibold text-emerald-700">Back to Home</Link></div><div className="mt-8 rounded-2xl bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Pending Registrations</h2>{error&&<p className="mt-4 text-red-600">{error}</p>}{loading?<p className="mt-6">Loading registrations...</p>:users.length===0?<p className="mt-6 text-slate-500">No pending registrations.</p>:<div className="mt-6 space-y-4">{users.map(user=><article key={user._id} className="rounded-xl border border-slate-200 p-5"><div className="flex flex-wrap items-start justify-between gap-4"><div><h3 className="text-lg font-bold">{user.name}</h3><p className="mt-1 text-sm text-slate-500">{user.email}</p><p className="mt-1 text-sm text-slate-500">Phone: {user.phone}</p><p className="mt-2 text-sm">NIK: <span className="font-semibold">{user.nik}</span></p><p className="mt-2 text-sm">Account type: <span className="font-semibold capitalize">{user.type}</span></p><p className="mt-1 text-xs text-slate-400">Submitted: {new Date(user.createdAt).toLocaleString("en-US")}</p></div><div className="flex gap-2"><button onClick={()=>review(user._id,"approved")} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve</button><button onClick={()=>review(user._id,"rejected")} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white">Reject</button></div></div></article>)}</div>}</div></div></main>;
+}
